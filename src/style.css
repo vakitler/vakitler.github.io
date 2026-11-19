@@ -120,10 +120,6 @@ html.dark .hero-card {
     background-image: linear-gradient(to bottom right, #1e40af, #1e3a8a, #172554);
 }
 
-.hero-orb {
-    filter: blur(60px);
-}
-
 .hero-kicker {
     letter-spacing: 0.2em;
 }
@@ -145,10 +141,6 @@ html.dark .hero-card {
 
 .hero-progress-wrap {
     max-width: 85%;
-}
-
-.hero-progress-fill {
-    box-shadow: 0 0 10px rgba(255, 255, 255, 0.6);
 }
 
 .tiny-text {
@@ -246,7 +238,6 @@ html.dark .icon-action-btn {
 }
 
 .icon-action-btn:hover {
-    transform: scale(1.05);
     background-color: rgb(226 232 240 / 0.5);
 }
 
@@ -358,109 +349,13 @@ html.dark .dropdown-search-input {
 .active-prayer {
     background-color: var(--m3-container) !important;
     border: 2px solid var(--m3-primary) !important;
-    transform: translateY(-3px) scale(1.02);
-    box-shadow: 0 12px 28px -6px rgba(0, 97, 164, 0.35);
-    animation: activeCardPulse 3s infinite ease-in-out;
+    box-shadow: 0 8px 20px -6px rgba(0, 97, 164, 0.2);
 }
 
 html.dark .active-prayer {
     background-color: #003a5e !important;
     border-color: #a8c7fa !important;
-    box-shadow: 0 12px 28px -6px rgba(168, 199, 250, 0.25);
-}
-
-@keyframes activeCardPulse {
-    0%, 100% {
-        box-shadow: 0 12px 28px -6px rgba(0, 97, 164, 0.35);
-    }
-    50% {
-        box-shadow: 0 16px 36px -4px rgba(0, 97, 164, 0.55);
-    }
-}
-
-@media print {
-    @page {
-        margin: 1cm;
-        size: auto;
-    }
-
-    body {
-        background: white !important;
-        color: black !important;
-        font-family: system-ui, -apple-system, sans-serif !important;
-    }
-
-    body > *:not(#monthly-modal) {
-        display: none !important;
-    }
-
-    #monthly-modal {
-        display: block !important;
-        position: static !important;
-        background: white !important;
-        color: black !important;
-        padding: 0 !important;
-        margin: 0 !important;
-        width: 100% !important;
-        max-width: 100% !important;
-        height: auto !important;
-        max-height: none !important;
-        overflow: visible !important;
-    }
-
-    #monthly-modal .settings-dialog-panel {
-        position: static !important;
-        max-height: none !important;
-        height: auto !important;
-        width: 100% !important;
-        max-width: 100% !important;
-        overflow: visible !important;
-        box-shadow: none !important;
-        border: none !important;
-        border-radius: 0 !important;
-        padding: 0 !important;
-        background: white !important;
-        color: black !important;
-    }
-
-    #monthly-modal .overflow-y-auto {
-        max-height: none !important;
-        height: auto !important;
-        overflow: visible !important;
-    }
-
-    #monthly-modal table {
-        width: 100% !important;
-        border-collapse: collapse !important;
-        color: black !important;
-        font-size: 11pt !important;
-    }
-
-    #monthly-modal th,
-    #monthly-modal td {
-        border: 1px solid #94a3b8 !important;
-        color: black !important;
-        padding: 6px 10px !important;
-        background: transparent !important;
-    }
-
-    #monthly-modal th {
-        background-color: #f1f5f9 !important;
-        font-weight: bold !important;
-    }
-
-    #monthly-modal tr {
-        page-break-inside: avoid !important;
-        break-inside: avoid !important;
-    }
-
-    .print-hide {
-        display: none !important;
-    }
-
-    .print-show {
-        display: block !important;
-    }
+    box-shadow: 0 8px 20px -6px rgba(168, 199, 250, 0.15);
 }
 
 ::-webkit-scrollbar { width: 6px; }
@@ -495,10 +390,6 @@ html.dark .shimmer {
     background-image: linear-gradient(to right, #25282e 0%, #2c3038 20%, #25282e 40%, #25282e 100%);
 }
 
-html.motion-paused .hero-orb {
-    animation-play-state: paused !important;
-}
-
 html.motion-paused .shimmer {
     animation: none !important;
     background-position: 0 0;
@@ -524,10 +415,6 @@ html.motion-paused .shimmer {
 
     .hero-card {
         box-shadow: 0 16px 32px -20px rgba(37, 99, 235, 0.45);
-    }
-
-    .hero-orb {
-        display: none;
     }
 
     .dropdown-panel,

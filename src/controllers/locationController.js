@@ -96,12 +96,12 @@ export function createLocationController({
         fetchJson(`${apiBase}/sehirler/${city.country.id}`).then((data) => {
             regionsData = data;
             prepareSearchIndex(regionsData, 'SehirAdi');
-        }).catch((err) => console.log(err));
+        }).catch(() => {});
 
         fetchJson(`${apiBase}/ilceler/${city.region.id}`).then((data) => {
             citiesData = data;
             prepareSearchIndex(citiesData, 'IlceAdi');
-        }).catch((err) => console.log(err));
+        }).catch(() => {});
     }
 
     async function loadCountries() {
@@ -225,37 +225,6 @@ export function createLocationController({
         return null;
     }
 
-    function extractLocalDistrictName(address, regionName) {
-        if (!address) return null;
-        const normRegion = normalizeName(regionName);
-
-        if (Array.isArray(address.admin_names)) {
-            const candidate = address.admin_names.find((name) => {
-                const norm = normalizeName(name);
-                return norm &&
-                       norm !== normRegion &&
-                       !norm.includes('bolgesi') &&
-                       !norm.includes('turkiye') &&
-                       !norm.includes('turkey');
-            });
-            if (candidate) return candidate;
-        }
-
-        const candidate = [
-            address.county,
-            address.district,
-            address.town,
-            address.municipality,
-            address.suburb,
-            address.locality
-        ].find((name) => {
-            const norm = normalizeName(name);
-            return norm && norm !== normRegion;
-        });
-
-        return candidate || null;
-    }
-
     async function findNearestDistrictByCoords(lat, lon, regionName, countryName, cities) {
         if (!cities || cities.length === 0) return null;
         if (cities.length === 1) return cities[0];
@@ -267,7 +236,6 @@ export function createLocationController({
             const coords = getDistrictCoords(cityItem.IlceAdi, regionName);
             if (coords) {
                 const dist = calculateDistanceKm(lat, lon, coords[0], coords[1]);
-                console.log(`📏 Distance to ${cityItem.IlceAdi}: ${dist.toFixed(2)} km`);
                 if (dist < minDistance) {
                     minDistance = dist;
                     nearestCity = cityItem;
@@ -276,7 +244,6 @@ export function createLocationController({
         }
 
         if (nearestCity) {
-            console.log('📍 Geographically Nearest Listed District Selected:', nearestCity.IlceAdi, `(${minDistance.toFixed(2)} km away)`);
             return nearestCity;
         }
 
@@ -289,7 +256,18 @@ export function createLocationController({
             return;
         }
 
-        showMessage(t('locDetecting'));
+        const autoLocateBtn = getEl('btn-auto-locate');
+        if (autoLocateBtn) {
+            if (autoLocateBtn.disabled) return false;
+            autoLocateBtn.disabled = true;
+            autoLocateBtn.innerText = t('locDetecting');
+        }
+        const resetAutoLocateBtn = () => {
+            if (autoLocateBtn) {
+                autoLocateBtn.disabled = false;
+                autoLocateBtn.innerText = t('autoLocate');
+            }
+        };
 
         return new Promise((resolve) => {
             navigator.geolocation.getCurrentPosition(async (pos) => {
@@ -298,11 +276,10 @@ export function createLocationController({
                     const lon = pos.coords.longitude;
 
                     const geo = await getReverseGeocode(lat, lon);
-                    console.log('📍 GPS Coords:', lat, lon);
-                    console.log('🌐 Reverse Geocode Result:', geo);
 
                     if (!geo) {
                         showMessage(t('errGeoFailed'));
+                        resetAutoLocateBtn();
                         resolve(false);
                         return;
                     }
@@ -333,6 +310,7 @@ export function createLocationController({
 
                     if (!foundCountry) {
                         showMessage(t('errGeoNoMatch'));
+                        resetAutoLocateBtn();
                         resolve(false);
                         return;
                     }
@@ -398,19 +376,15 @@ export function createLocationController({
 
                     if (!foundRegion) {
                         showMessage(t('errGeoNoMatch'));
+                        resetAutoLocateBtn();
                         resolve(false);
                         return;
                     }
 
-                    console.log('🏙️ Matched Region:', foundRegion.SehirAdi, '(ID:', foundRegion.SehirID, ')');
-
                     // Load cities/districts for found region
                     await loadCities(foundRegion.SehirID);
 
-                    console.log('📋 Available Diyanet Districts for Region:', citiesData.map((c) => c.IlceAdi));
-
                     const normRegionName = normalizeName(foundRegion.SehirAdi);
-                    const detectedDistrictName = extractLocalDistrictName(address, foundRegion.SehirAdi);
 
                     const rawDistrictCandidates = [
                         address.county,
@@ -426,11 +400,7 @@ export function createLocationController({
                         ...(address.admin_names || [])
                     ].filter(Boolean);
 
-                    console.log('🔍 District Candidates from Geocoder:', rawDistrictCandidates);
-                    console.log('📍 Extracted Local District Name:', detectedDistrictName);
-
                     let foundCity = null;
-                    let matchPass = '';
 
                     // Pass 1: Exact match of specific district candidates against citiesData (excluding generic region name)
                     for (const cand of rawDistrictCandidates) {
@@ -438,7 +408,6 @@ export function createLocationController({
                         if (!normCand || normCand === normRegionName) continue;
                         foundCity = citiesData.find((c) => normalizeName(c.IlceAdi) === normCand);
                         if (foundCity) {
-                            matchPass = `Pass 1 Exact Match (candidate: "${cand}")`;
                             break;
                         }
                     }
@@ -453,7 +422,6 @@ export function createLocationController({
                                 return normIlce !== normRegionName && (normIlce.includes(normCand) || normCand.includes(normIlce));
                             });
                             if (foundCity) {
-                                matchPass = `Pass 2 Partial Match (candidate: "${cand}")`;
                                 break;
                             }
                         }
@@ -465,7 +433,6 @@ export function createLocationController({
                             const normIlce = normalizeName(c.IlceAdi);
                             return normIlce && normIlce !== normRegionName && fullGeoText.includes(normIlce);
                         });
-                        if (foundCity) matchPass = 'Pass 3 FullGeoText Match';
                     }
 
                     // Pass 4: Geographically Nearest District (calculates distance in km to all listed districts)
@@ -477,26 +444,22 @@ export function createLocationController({
                             foundCountry.UlkeAdi,
                             citiesData
                         );
-                        if (foundCity) matchPass = 'Pass 4 Geographically Nearest District';
                     }
 
                     // Pass 5: Fallback to Central district (matching region name or "MERKEZ")
                     if (!foundCity) {
                         foundCity = citiesData.find((c) => normalizeName(c.IlceAdi) === normRegionName) ||
                                     citiesData.find((c) => normalizeName(c.IlceAdi).includes('merkez'));
-                        if (foundCity) matchPass = 'Pass 5 Central/Merkez Fallback';
                     }
 
                     // Pass 6: Fallback to first item in citiesData
                     if (!foundCity && citiesData.length > 0) {
                         foundCity = citiesData[0];
-                        matchPass = 'Pass 6 First District Fallback';
                     }
-
-                    console.log('✅ Final Selected District:', foundCity ? foundCity.IlceAdi : 'NONE', '| Strategy:', matchPass);
 
                     if (!foundCity) {
                         showMessage(t('errGeoNoMatch'));
+                        resetAutoLocateBtn();
                         resolve(false);
                         return;
                     }
@@ -512,15 +475,18 @@ export function createLocationController({
 
                     // Save and fetch prayer times
                     await saveLocation();
+                    resetAutoLocateBtn();
                     resolve(true);
                 } catch (err) {
                     console.error('Auto detect error', err);
                     showMessage(t('errGeoFailed'));
+                    resetAutoLocateBtn();
                     resolve(false);
                 }
             }, (err) => {
                 console.error('Geolocation error', err);
                 showMessage(t('errGeoFailed'));
+                resetAutoLocateBtn();
                 resolve(false);
             }, { enableHighAccuracy: false, timeout: 10000 });
         });

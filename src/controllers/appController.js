@@ -319,7 +319,6 @@ export function createAppController({ createIcons, usedIcons }) {
         toggleSettings,
         toggleTheme,
         toggleMonthlyModal: (show) => modalsController.toggleMonthlyModal(show),
-        toggleReligiousDaysModal: (show) => modalsController.toggleReligiousDaysModal(show),
-        printMonthlyTable: () => modalsController.printMonthlyTable()
+        toggleReligiousDaysModal: (show) => modalsController.toggleReligiousDaysModal(show)
     };
 }

@@ -100,7 +100,7 @@ export function renderPrayerDay({
         }
 
         const card = document.createElement('div');
-        card.className = 'm3-card p-4 sm:p-6 flex flex-col items-center justify-center gap-2 sm:gap-3 border-2 border-transparent transition-all duration-500 hover:-translate-y-1 cursor-default w-full';
+        card.className = 'm3-card p-4 sm:p-6 flex flex-col items-center justify-center gap-2 sm:gap-3 border-2 border-transparent transition-all duration-500 cursor-default w-full';
         card.id = `card-${prayer.id}`;
         card.innerHTML = `
                     <div class="p-2 sm:p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50 text-slate-600 dark:text-slate-300 transition-colors">

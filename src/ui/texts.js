@@ -54,15 +54,6 @@ export function applyLanguageTexts({
     const monthlyTitle = getEl('monthly-title');
     if (monthlyTitle) monthlyTitle.innerText = t('monthlyTableTitle');
 
-    const printMonthlyTitle = getEl('print-monthly-title');
-    if (printMonthlyTitle) printMonthlyTitle.innerText = t('monthlyTableTitle');
-
-    const printHeaderTitle = getEl('print-header-title');
-    if (printHeaderTitle) printHeaderTitle.innerText = t('printHeaderTitle');
-
-    const btnPrintText = getEl('btn-print-text');
-    if (btnPrintText) btnPrintText.innerText = t('printPdf');
-
     const religiousTitle = getEl('religious-title');
     if (religiousTitle) religiousTitle.innerText = t('religiousModalTitle');
 

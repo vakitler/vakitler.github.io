@@ -1,4 +1,5 @@
 import { getUpcomingReligiousDays } from '../core/religiousDays';
+import { hijriMonthMap } from '../constants/prayerMeta';
 import { formatDateKey } from '../utils/time';
 
 export function createModalsController({ getEl, renderIcons, t, currentLang }) {
@@ -51,17 +52,6 @@ export function createModalsController({ getEl, renderIcons, t, currentLang }) {
             `;
             renderIcons();
             return;
-        }
-
-        const printLoc = getEl('print-location-text');
-        if (printLoc) {
-            try {
-                const savedLoc = localStorage.getItem('selectedCity');
-                if (savedLoc) {
-                    const parsed = JSON.parse(savedLoc);
-                    printLoc.innerText = parsed.cityName || '';
-                }
-            } catch (e) {}
         }
 
         container.innerHTML = '';
@@ -131,9 +121,25 @@ export function createModalsController({ getEl, renderIcons, t, currentLang }) {
             const isToday = item.isToday;
             const isPast = item.isPast;
 
+            const [year, month, day] = item.dateStr.split('-').map(Number);
+            const formattedDate = new Date(year, month - 1, day).toLocaleDateString(
+                lang === 'tr' ? 'tr-TR' : 'en-US',
+                { day: 'numeric', month: 'long', year: 'numeric' }
+            );
+
+            let hijriStr = item.hijri;
+            if (lang === 'en') {
+                for (const [tr, en] of Object.entries(hijriMonthMap)) {
+                    if (hijriStr.includes(tr)) {
+                        hijriStr = hijriStr.replace(tr, en);
+                        break;
+                    }
+                }
+            }
+
             let badgeHtml = '';
             if (isToday) {
-                badgeHtml = `<span class="px-2.5 py-1 text-[10px] font-bold uppercase rounded-full bg-emerald-500 text-white shadow-sm">${t('today')}</span>`;
+                badgeHtml = `<span class="px-2.5 py-1 text-[10px] font-bold uppercase rounded-full bg-blue-600 text-white shadow-sm">${t('today')}</span>`;
             } else if (isPast) {
                 badgeHtml = `<span class="px-2.5 py-1 text-[10px] font-medium uppercase rounded-full bg-slate-200 dark:bg-slate-700 text-slate-500 opacity-60">${t('past')}</span>`;
             } else {
@@ -142,25 +148,16 @@ export function createModalsController({ getEl, renderIcons, t, currentLang }) {
 
             card.className = `p-4 sm:p-5 rounded-2xl sm:rounded-3xl border flex items-center justify-between gap-3 transition-all ${
                 isToday
-                    ? 'bg-emerald-50/60 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-700 shadow-md scale-[1.02]'
+                    ? 'bg-blue-50/80 dark:bg-blue-950/40 border-blue-300 dark:border-blue-700 shadow-sm'
                     : isPast
                     ? 'bg-slate-50/40 dark:bg-slate-900/40 border-slate-200/50 dark:border-slate-800/50 opacity-60'
                     : 'bg-white dark:bg-slate-800/80 border-slate-200/80 dark:border-slate-700/80 shadow-sm hover:shadow'
             }`;
 
             card.innerHTML = `
-                <div class="flex items-center gap-3.5 min-w-0">
-                    <div class="w-10 h-10 rounded-2xl flex items-center justify-center flex-shrink-0 ${
-                        isToday
-                            ? 'bg-emerald-500 text-white'
-                            : 'bg-blue-50 dark:bg-slate-700 text-blue-600 dark:text-blue-300'
-                    }">
-                        <i data-lucide="${item.icon}" class="w-5 h-5"></i>
-                    </div>
-                    <div class="min-w-0">
-                        <h4 class="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100 truncate">${item.name[lang] || item.name.tr}</h4>
-                        <p class="tiny-text sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5">${item.dateStr} &bull; ${item.hijri}</p>
-                    </div>
+                <div class="min-w-0">
+                    <h4 class="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100 truncate">${item.name[lang] || item.name.tr}</h4>
+                    <p class="tiny-text sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5">${formattedDate} &bull; ${hijriStr}</p>
                 </div>
                 <div class="flex-shrink-0 text-right">
                     ${badgeHtml}
@@ -171,12 +168,6 @@ export function createModalsController({ getEl, renderIcons, t, currentLang }) {
         });
 
         container.appendChild(fragment);
-        renderIcons();
-    }
-
-    function printMonthlyTable() {
-        renderMonthlyTable();
-        window.print();
     }
 
     function bindEvents() {
@@ -207,18 +198,12 @@ export function createModalsController({ getEl, renderIcons, t, currentLang }) {
                 }
             }
         });
-
-        // Auto-render table before printing so Ctrl+P always prints filled table
-        window.addEventListener('beforeprint', () => {
-            renderMonthlyTable();
-        });
     }
 
     return {
         bindEvents,
         setPrayerData,
         toggleMonthlyModal,
-        toggleReligiousDaysModal,
-        printMonthlyTable
+        toggleReligiousDaysModal
     };
 }
