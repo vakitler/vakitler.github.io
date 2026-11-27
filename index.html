@@ -5,8 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     
     <!-- Mobil Tarayıcı Üst Çubuğu Renklendirmesi (Theme Color) -->
-    <meta name="theme-color" content="#f7f9ff" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#121418" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" id="meta-theme-color" content="#eef3fb">
     <meta name="color-scheme" content="light dark">
     
     <!-- PWA ve iOS Tam Ekran Uygulama Modu Ayarları -->
@@ -60,56 +59,60 @@
     <script>
         (function() {
             var savedTheme = localStorage.getItem('theme');
-            if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            var isDark = savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches);
+            if (isDark) {
                 document.documentElement.classList.add('dark');
             } else {
                 document.documentElement.classList.remove('dark');
             }
+            var metaTheme = document.getElementById('meta-theme-color');
+            if (metaTheme) {
+                metaTheme.setAttribute('content', isDark ? '#121418' : '#eef3fb');
+            }
         })();
     </script>
 </head>
-<body class="min-h-screen pb-20 w-full antialiased">
+<body class="min-h-screen pb-8 w-full antialiased">
 
     <!-- Header -->
-    <header class="app-header w-full px-4 py-4 sm:p-8 flex justify-between items-center sticky top-0 z-50 transition-colors duration-700">
-        <div class="flex items-center gap-2.5 sm:gap-3.5 min-w-0 w-auto">
-            <div class="app-logo-badge w-10 h-10 sm:w-11 sm:h-11 flex-shrink-0 bg-gradient-to-br from-blue-500 to-blue-700 dark:from-blue-600 dark:to-blue-800 flex items-center justify-center text-white shadow-lg shadow-blue-500/30 dark:shadow-blue-900/50">
-                <i data-lucide="moon" class="w-4 h-4 sm:w-5 sm:h-5 fill-white"></i>
+    <header class="app-header w-full sticky top-0 z-50 transition-colors duration-200">
+        <div class="w-full max-w-md mx-auto px-4 py-3.5 sm:py-4 flex justify-between items-center gap-2">
+            <div class="flex items-center gap-2.5 sm:gap-3.5 min-w-0 w-auto">
+                <div class="app-logo-badge w-10 h-10 sm:w-11 sm:h-11 flex-shrink-0 bg-gradient-to-br from-blue-500 to-blue-700 dark:from-blue-600 dark:to-blue-800 flex items-center justify-center text-white shadow-lg shadow-blue-500/30 dark:shadow-blue-900/50">
+                    <i data-lucide="moon" class="w-4 h-4 sm:w-5 sm:h-5 fill-white"></i>
+                </div>
+                <div class="min-w-0">
+                    <h1 id="app-title" class="text-xl sm:text-2xl font-medium text-slate-800 dark:text-white tracking-tight leading-none truncate">Vakitler</h1>
+                    <button type="button" id="btn-header-location" onclick="toggleSettings()" aria-label="Konumu değiştir" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 flex items-center gap-1 sm:gap-1.5 mt-1 sm:mt-1.5 transition-colors cursor-pointer max-w-full text-left">
+                        <i data-lucide="map-pin" class="w-3 h-3 sm:w-3.5 sm:h-3.5 flex-shrink-0"></i>
+                        <span id="loc-not-selected" class="truncate">Konum Seçilmedi</span>
+                    </button>
+                </div>
             </div>
-            <!-- min-w-0 ve truncate metin taşmalarını önler -->
-            <div class="min-w-0">
-                <h1 id="app-title" class="text-xl sm:text-2xl font-medium text-slate-800 dark:text-white tracking-tight leading-none truncate">Vakitler</h1>
-                <p id="current-location-text" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 flex items-center gap-1 sm:gap-1.5 mt-1 sm:mt-1.5">
-                    <i data-lucide="map-pin" class="w-3 h-3 sm:w-3.5 sm:h-3.5 flex-shrink-0"></i> 
-                    <span id="loc-not-selected" class="truncate">Konum Seçilmedi</span>
-                </p>
+            <div class="flex items-center gap-0.5 sm:gap-1.5 flex-shrink-0">
+                <button type="button" id="btn-lang" onclick="toggleLang()" aria-label="Dili İngilizce yap" class="icon-action-btn font-bold text-sm">
+                    <span id="lang-text">EN</span>
+                </button>
+                <button type="button" id="btn-theme" onclick="toggleTheme()" aria-label="Temayı değiştir" class="icon-action-btn">
+                    <i data-lucide="moon" id="theme-icon" class="w-5 h-5 sm:w-6 sm:h-6"></i>
+                </button>
+                <button type="button" id="btn-settings" onclick="toggleSettings()" aria-label="Konum ayarları" class="icon-action-btn">
+                    <i data-lucide="settings" class="w-5 h-5 sm:w-6 sm:h-6"></i>
+                </button>
             </div>
-        </div>
-        <div class="flex gap-0.5 sm:gap-2 flex-shrink-0">
-            <!-- Butonların mobildeki padding değerleri (p-3 -> p-2) küçültüldü -->
-            <button onclick="toggleLang()" aria-labelledby="lang-text" class="icon-action-btn font-bold text-sm">
-                <span id="lang-text">TR</span>
-            </button>
-            <button onclick="toggleTheme()" aria-label="Temayı Değiştir" class="icon-action-btn">
-                <i data-lucide="moon" id="theme-icon" class="w-5 h-5 sm:w-6 sm:h-6"></i>
-            </button>
-            <button onclick="toggleSettings()" aria-label="Ayarlar" class="icon-action-btn">
-                <i data-lucide="settings" class="w-5 h-5 sm:w-6 sm:h-6"></i>
-            </button>
         </div>
     </header>
 
-    <main class="w-full px-4 sm:px-4 max-w-md mx-auto space-y-6 sm:space-y-8">
+    <main class="w-full px-4 pt-5 sm:pt-7 max-w-md mx-auto space-y-5 sm:space-y-6">
         
         <!-- Next Prayer Hero -->
-        <section id="hero-section" class="hero-card m3-card py-10 px-5 sm:py-12 sm:px-8 text-white flex flex-col items-center text-center relative overflow-hidden dark:shadow-none transition-all duration-700 w-full">
+        <section id="hero-section" class="hero-card m3-card py-10 px-5 sm:py-12 sm:px-8 text-white flex flex-col items-center text-center relative overflow-hidden dark:shadow-none transition-all duration-200 w-full">
             <span class="hero-kicker text-blue-100 text-xs sm:text-sm font-medium uppercase mb-3 relative z-10" id="next-prayer-name">Sonraki Vakit</span>
-            <!-- Sayaç fontu taşmaması için mobilde biraz daha ufaltıldı (text-5xl) -->
             <div class="countdown-text text-5xl sm:text-7xl font-bold mb-5 sm:mb-6 time-display drop-shadow-lg relative z-10 tracking-tight" id="countdown-timer">00:00:00</div>
             
             <div class="hero-meta-row flex flex-col items-center mb-8 sm:mb-10 relative z-10 w-full">
                 <p class="text-blue-100 flex items-center gap-2 sm:gap-2.5 opacity-90 transition-all">
-                    <i data-lucide="clock" class="w-4 h-4 sm:w-4.5 sm:h-4.5"></i>
+                    <i data-lucide="clock" class="w-4 h-4 sm:w-5 sm:h-5"></i>
                     <span id="next-prayer-time" class="text-base sm:text-lg tracking-wide">--:--</span>
                 </p>
                 
@@ -128,12 +131,12 @@
 
         <!-- Quick Feature Actions Row -->
         <div class="grid grid-cols-2 gap-3 w-full">
-            <button onclick="toggleMonthlyModal()" class="m3-card p-3.5 sm:p-4 flex items-center justify-center gap-2.5 hover:bg-slate-50/80 dark:hover:bg-slate-800/60 transition-all text-slate-700 dark:text-slate-200 font-medium text-xs sm:text-sm">
-                <i data-lucide="calendar" class="w-4 h-4 sm:w-4.5 sm:h-4.5 text-blue-600 dark:text-blue-400"></i>
+            <button type="button" onclick="toggleMonthlyModal()" class="m3-card p-3.5 sm:p-4 flex items-center justify-center gap-2.5 hover:bg-slate-50/80 dark:hover:bg-slate-800/60 transition-all duration-200 text-slate-700 dark:text-slate-200 font-medium text-xs sm:text-sm">
+                <i data-lucide="calendar" class="w-4 h-4 sm:w-5 sm:h-5 text-blue-600 dark:text-blue-400"></i>
                 <span id="btn-monthly-text">Aylık Vakitler</span>
             </button>
-            <button onclick="toggleReligiousDaysModal()" class="m3-card p-3.5 sm:p-4 flex items-center justify-center gap-2.5 hover:bg-slate-50/80 dark:hover:bg-slate-800/60 transition-all text-slate-700 dark:text-slate-200 font-medium text-xs sm:text-sm">
-                <i data-lucide="moon" class="w-4 h-4 sm:w-4.5 sm:h-4.5 text-blue-600 dark:text-blue-400"></i>
+            <button type="button" onclick="toggleReligiousDaysModal()" class="m3-card p-3.5 sm:p-4 flex items-center justify-center gap-2.5 hover:bg-slate-50/80 dark:hover:bg-slate-800/60 transition-all duration-200 text-slate-700 dark:text-slate-200 font-medium text-xs sm:text-sm">
+                <i data-lucide="moon" class="w-4 h-4 sm:w-5 sm:h-5 text-blue-600 dark:text-blue-400"></i>
                 <span id="btn-religious-text">Dini Günler</span>
             </button>
         </div>
@@ -149,56 +152,62 @@
         </section>
 
         <!-- Additional Info & Date Card -->
-        <div class="m3-card p-5 sm:p-6 flex items-center justify-between mb-6 sm:mb-8 w-full">
+        <div class="m3-card p-5 sm:p-6 flex items-center justify-between w-full">
             <div class="text-left flex-1 min-w-0 pr-2">
                 <p id="gregorian-date" class="text-slate-800 dark:text-slate-200 font-medium text-xs sm:text-sm truncate">--</p>
                 <p id="hijri-date" class="text-slate-500 dark:text-slate-400 tiny-text sm:text-xs mt-1 sm:mt-1.5 tracking-wide truncate">--</p>
             </div>
             <div class="flex items-center gap-3 sm:gap-5 text-right border-l border-slate-100 dark:border-slate-800 pl-3 sm:pl-5 flex-shrink-0">
                 <div>
-                    <p id="qibla-label" class="micro-label font-medium text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-1">Kıble Saati</p>
+                    <div class="flex items-center justify-end gap-1 mb-1">
+                        <p id="qibla-label" class="micro-label font-medium text-slate-500 dark:text-slate-400 uppercase tracking-widest">Kıble Saati</p>
+                        <button type="button" id="btn-qibla-info" onclick="showQiblaInfo()" aria-label="Kıble saati açıklaması" title="Bu saatte güneşe döndüğünüzde kıble yönüne bakarsınız." class="inline-flex items-center justify-center text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors rounded-full">
+                            <i data-lucide="info" class="w-3 h-3"></i>
+                        </button>
+                    </div>
                     <p id="qibla-time" class="font-bold text-slate-700 dark:text-slate-300 time-display flex items-center justify-end gap-1 sm:gap-1.5 text-xs sm:text-base"><i data-lucide="compass" class="w-3 h-3 sm:w-3.5 sm:h-3.5 text-slate-400"></i> --:--</p>
                 </div>
-                <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-slate-50 dark:bg-slate-800 flex items-center justify-center overflow-hidden border border-slate-100 dark:border-slate-700 shadow-inner flex-shrink-0">
-                    <img id="moon-phase" src="" alt="Ay" class="w-full h-full object-cover hidden transition-opacity duration-1000">
+                <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-slate-900 dark:bg-slate-950 flex items-center justify-center overflow-hidden ring-2 ring-slate-200/80 dark:ring-slate-700/80 shadow-inner flex-shrink-0">
+                    <img id="moon-phase" src="" alt="Ayın evresi" class="w-full h-full object-cover scale-105 hidden transition-opacity duration-300">
                 </div>
             </div>
         </div>
 
-        <!-- Support / Buy Me A Coffee Card -->
-        <a href="https://buymeacoffee.com/erdogandemirtas" target="_blank" rel="noopener noreferrer" class="m3-card p-4 sm:p-5 flex items-center justify-between mb-8 group transition-all duration-500 relative overflow-hidden w-full">
-            <div class="support-overlay absolute inset-0 bg-gradient-to-r to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-            <div class="flex items-center gap-3 sm:gap-4 relative z-10 min-w-0">
-                <div class="support-icon-wrap w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0">
-                    <i data-lucide="coffee" class="w-5 h-5"></i>
-                </div>
-                <div class="min-w-0">
-                    <p id="buy-coffee-title" class="text-sm font-bold text-slate-800 dark:text-slate-200 truncate">Destek Ol</p>
-                    <p id="buy-coffee-desc" class="small-note sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">Bana bir kahve ısmarla</p>
-                </div>
-            </div>
-            <i data-lucide="external-link" class="support-link-icon w-4 h-4 text-slate-400 transition-colors relative z-10 flex-shrink-0"></i>
-        </a>
+        <!-- Subtle Footer & Support Link -->
+        <footer class="pt-1 pb-2 flex flex-col items-center gap-3 text-center">
+            <a href="https://buymeacoffee.com/erdogandemirtas" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-white/80 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/70 hover:border-amber-300 dark:hover:border-amber-500/40 shadow-sm transition-all duration-200 group max-w-full">
+                <span class="support-icon-wrap w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0">
+                    <i data-lucide="coffee" class="w-3.5 h-3.5"></i>
+                </span>
+                <span class="text-xs font-medium text-slate-700 dark:text-slate-200 truncate">
+                    <span id="buy-coffee-title" class="font-semibold">Destek Ol</span>
+                    <span class="mx-1 text-slate-300 dark:text-slate-600">&bull;</span>
+                    <span id="buy-coffee-desc" class="text-slate-500 dark:text-slate-400">Bana bir kahve ısmarla</span>
+                </span>
+                <i data-lucide="external-link" class="support-link-icon w-3.5 h-3.5 transition-colors flex-shrink-0"></i>
+            </a>
+            <p id="data-source-note" class="text-[11px] text-slate-400 dark:text-slate-500">Vakitler Diyanet İşleri Başkanlığı verilerine dayanır.</p>
+        </footer>
 
     </main>
 
     <!-- Settings/Location Selection Modal -->
     <div id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title" aria-hidden="true" class="modal-layer fixed inset-0 bg-black/40 hidden flex items-end sm:items-center justify-center p-0 sm:p-4 backdrop-blur-sm">
-        <div id="settings-dialog" tabindex="-1" class="settings-dialog-panel bg-white w-full max-w-md p-5 sm:p-6 transition-colors duration-300 overflow-y-auto shadow-2xl">
+        <div id="settings-dialog" tabindex="-1" class="settings-dialog-panel bg-white w-full max-w-md p-5 sm:p-6 transition-colors duration-200 shadow-2xl">
             <div class="w-12 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full mx-auto mb-5 sm:hidden"></div>
             <div class="flex justify-between items-center mb-5 sm:mb-6">
                 <h2 id="settings-title" class="text-lg sm:text-xl font-medium dark:text-white truncate pr-4">Konum Ayarları</h2>
-                <button onclick="toggleSettings()" aria-label="Kapat" class="text-slate-400 p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 flex-shrink-0"><i data-lucide="x" class="w-5 h-5"></i></button>
+                <button type="button" id="btn-close-settings" onclick="toggleSettings()" aria-label="Kapat" class="text-slate-400 p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 flex-shrink-0"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
             
             <div class="space-y-4 sm:space-y-5 w-full">
                 <!-- Ülke -->
-                <div class="space-y-1.5 sm:space-y-2 relative z-30">
+                <div id="field-country" class="space-y-1.5 sm:space-y-2 relative">
                     <label id="label-country" class="field-label font-medium text-slate-500 dark:text-slate-400 ml-2 uppercase tracking-widest">Ülke</label>
                     <div class="relative">
                         <button type="button" id="btn-country" onclick="toggleDropdown('country')" disabled class="selector-btn">
                             <span id="text-country" class="text-slate-700 dark:text-slate-200 text-sm font-medium truncate pr-2">Yükleniyor...</span>
-                            <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 transition-transform duration-300 flex-shrink-0" id="icon-country"></i>
+                            <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 transition-transform duration-200 flex-shrink-0" id="icon-country"></i>
                         </button>
                         
                         <div id="dropdown-country" class="dropdown-panel hidden absolute left-0 top-full mt-2 w-full">
@@ -214,12 +223,12 @@
                 </div>
 
                 <!-- Şehir -->
-                <div class="space-y-1.5 sm:space-y-2 relative z-20">
+                <div id="field-region" class="space-y-1.5 sm:space-y-2 relative">
                     <label id="label-region" class="field-label font-medium text-slate-500 dark:text-slate-400 ml-2 uppercase tracking-widest">Şehir</label>
                     <div class="relative">
                         <button type="button" id="btn-region" onclick="toggleDropdown('region')" disabled class="selector-btn">
                             <span id="text-region" class="text-slate-700 dark:text-slate-200 text-sm font-medium truncate pr-2">Önce Ülke Seçin</span>
-                            <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 transition-transform duration-300 flex-shrink-0" id="icon-region"></i>
+                            <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 transition-transform duration-200 flex-shrink-0" id="icon-region"></i>
                         </button>
                         
                         <div id="dropdown-region" class="dropdown-panel hidden absolute left-0 top-full mt-2 w-full">
@@ -235,12 +244,12 @@
                 </div>
 
                 <!-- İlçe -->
-                <div class="space-y-1.5 sm:space-y-2 relative z-10">
+                <div id="field-city" class="space-y-1.5 sm:space-y-2 relative">
                     <label id="label-city" class="field-label font-medium text-slate-500 dark:text-slate-400 ml-2 uppercase tracking-widest">İlçe</label>
                     <div class="relative">
                         <button type="button" id="btn-city" onclick="toggleDropdown('city')" disabled class="selector-btn">
                             <span id="text-city" class="text-slate-700 dark:text-slate-200 text-sm font-medium truncate pr-2">Önce Şehir Seçin</span>
-                            <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 transition-transform duration-300 flex-shrink-0" id="icon-city"></i>
+                            <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 transition-transform duration-200 flex-shrink-0" id="icon-city"></i>
                         </button>
                         
                         <div id="dropdown-city" class="dropdown-panel hidden absolute left-0 top-full mt-2 w-full">
@@ -255,11 +264,11 @@
                     </div>
                 </div>
                 
-                <button id="btn-auto-locate" onclick="autoLocate()" class="w-full py-3.5 sm:py-4 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-2xl sm:rounded-3xl font-medium mt-3 sm:mt-4 border border-slate-200 dark:border-slate-700 shadow-sm hover:shadow transition-all disabled:opacity-50 disabled:cursor-not-allowed">
+                <button type="button" id="btn-auto-locate" onclick="autoLocate()" class="w-full py-3.5 sm:py-4 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-2xl sm:rounded-3xl font-medium mt-3 sm:mt-4 border border-slate-200 dark:border-slate-700 shadow-sm hover:shadow transition-all disabled:opacity-50 disabled:cursor-not-allowed">
                     Konumu Otomatik Bul
                 </button>
 
-                <button id="btn-save-location" onclick="saveLocation()" class="w-full py-3.5 sm:py-4 bg-blue-600 dark:bg-blue-700 text-white rounded-2xl sm:rounded-3xl font-medium mt-5 sm:mt-6 shadow-lg shadow-blue-500/30 dark:shadow-none transition-all hover:bg-blue-700 dark:hover:bg-blue-600">
+                <button type="button" id="btn-save-location" onclick="saveLocation()" class="w-full py-3.5 sm:py-4 bg-blue-600 dark:bg-blue-700 text-white rounded-2xl sm:rounded-3xl font-medium mt-5 sm:mt-6 shadow-lg shadow-blue-500/30 dark:shadow-none transition-all hover:bg-blue-700 dark:hover:bg-blue-600">
                     Konumu Kaydet
                 </button>
             </div>
@@ -268,29 +277,29 @@
 
     <!-- Monthly Prayer Times Modal -->
     <div id="monthly-modal" role="dialog" aria-modal="true" aria-labelledby="monthly-title" aria-hidden="true" class="modal-layer fixed inset-0 bg-black/40 hidden flex items-end sm:items-center justify-center p-0 sm:p-4 backdrop-blur-sm">
-        <div class="settings-dialog-panel bg-white w-full max-w-2xl p-5 sm:p-6 transition-colors duration-300 overflow-hidden flex flex-col max-h-[85vh] shadow-2xl">
+        <div id="monthly-dialog" tabindex="-1" class="settings-dialog-panel bg-white w-full max-w-2xl p-4 sm:p-6 transition-colors duration-200 overflow-hidden flex flex-col max-h-[85vh] shadow-2xl">
             <div class="w-12 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full mx-auto mb-4 sm:hidden"></div>
-            <div class="flex justify-between items-center pb-4 border-b border-slate-100 dark:border-slate-800">
-                <div class="flex items-center gap-2">
-                    <i data-lucide="calendar" class="w-5 h-5 text-blue-600 dark:text-blue-400"></i>
-                    <h2 id="monthly-title" class="text-base sm:text-lg font-bold text-slate-800 dark:text-white">Aylık Vakit Çizelgesi</h2>
+            <div class="flex justify-between items-center pb-3.5 sm:pb-4 border-b border-slate-100 dark:border-slate-800">
+                <div class="flex items-center gap-2 min-w-0">
+                    <i data-lucide="calendar" class="w-5 h-5 text-blue-600 dark:text-blue-400 flex-shrink-0"></i>
+                    <h2 id="monthly-title" class="text-base sm:text-lg font-bold text-slate-800 dark:text-white truncate">Aylık Vakit Çizelgesi</h2>
                 </div>
-                <button onclick="toggleMonthlyModal(false)" aria-label="Kapat" class="text-slate-400 p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 flex-shrink-0">
+                <button type="button" id="btn-close-monthly" onclick="toggleMonthlyModal(false)" aria-label="Kapat" class="text-slate-400 p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 flex-shrink-0">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
             
-            <div class="overflow-y-auto mt-4 custom-scrollbar flex-1">
+            <div class="overflow-y-auto overflow-x-auto mt-3 sm:mt-4 custom-scrollbar flex-1 pr-1.5">
                 <table class="w-full text-left border-collapse">
-                    <thead class="sticky top-0 bg-slate-50 dark:bg-slate-800/90 text-slate-500 dark:text-slate-400 micro-label uppercase tracking-widest backdrop-blur-md">
+                    <thead id="monthly-table-head" class="sticky top-0 bg-slate-50 dark:bg-slate-800/95 text-slate-500 dark:text-slate-400 micro-label uppercase tracking-wider sm:tracking-widest backdrop-blur-md">
                         <tr>
-                            <th id="th-date" class="py-3 px-3 sm:px-4">Tarih</th>
-                            <th id="th-imsak" class="py-3 px-2 sm:px-3">İmsak</th>
-                            <th id="th-gunes" class="py-3 px-2 sm:px-3">Güneş</th>
-                            <th id="th-ogle" class="py-3 px-2 sm:px-3">Öğle</th>
-                            <th id="th-ikindi" class="py-3 px-2 sm:px-3">İkindi</th>
-                            <th id="th-aksam" class="py-3 px-2 sm:px-3">Akşam</th>
-                            <th id="th-yatsi" class="py-3 px-2 sm:px-3">Yatsı</th>
+                            <th id="th-date" class="py-2.5 pl-2.5 pr-1 sm:py-3 sm:px-4">Tarih</th>
+                            <th id="th-imsak" class="py-2.5 px-1 sm:py-3 sm:px-3">İmsak</th>
+                            <th id="th-gunes" class="py-2.5 px-1 sm:py-3 sm:px-3">Güneş</th>
+                            <th id="th-ogle" class="py-2.5 px-1 sm:py-3 sm:px-3">Öğle</th>
+                            <th id="th-ikindi" class="py-2.5 px-1 sm:py-3 sm:px-3">İkindi</th>
+                            <th id="th-aksam" class="py-2.5 px-1 sm:py-3 sm:px-3">Akşam</th>
+                            <th id="th-yatsi" class="py-2.5 pl-1 pr-2 sm:py-3 sm:px-3">Yatsı</th>
                         </tr>
                     </thead>
                     <tbody id="monthly-table-body" class="divide-y divide-slate-100 dark:divide-slate-800">
@@ -303,19 +312,23 @@
 
     <!-- Religious Days Modal -->
     <div id="religious-days-modal" role="dialog" aria-modal="true" aria-labelledby="religious-title" aria-hidden="true" class="modal-layer fixed inset-0 bg-black/40 hidden flex items-end sm:items-center justify-center p-0 sm:p-4 backdrop-blur-sm">
-        <div class="settings-dialog-panel bg-white w-full max-w-md p-5 sm:p-6 transition-colors duration-300 overflow-hidden flex flex-col max-h-[85vh] shadow-2xl">
+        <div id="religious-dialog" tabindex="-1" class="settings-dialog-panel bg-white w-full max-w-md p-5 sm:p-6 transition-colors duration-200 overflow-hidden flex flex-col max-h-[85vh] shadow-2xl">
             <div class="w-12 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full mx-auto mb-4 sm:hidden"></div>
-            <div class="flex justify-between items-center pb-4 border-b border-slate-100 dark:border-slate-800">
-                <div class="flex items-center gap-2">
-                    <i data-lucide="moon" class="w-5 h-5 text-blue-600 dark:text-blue-400"></i>
-                    <h2 id="religious-title" class="text-base sm:text-lg font-bold text-slate-800 dark:text-white">Dini Günler & Geceler</h2>
+            <div class="flex justify-between items-center pb-3.5 border-b border-slate-100 dark:border-slate-800">
+                <div class="flex items-center gap-2 min-w-0">
+                    <i data-lucide="moon" class="w-5 h-5 text-blue-600 dark:text-blue-400 flex-shrink-0"></i>
+                    <h2 id="religious-title" class="text-base sm:text-lg font-bold text-slate-800 dark:text-white truncate">Dini Günler & Geceler</h2>
                 </div>
-                <button onclick="toggleReligiousDaysModal(false)" aria-label="Kapat" class="text-slate-400 p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 flex-shrink-0">
+                <button type="button" id="btn-close-religious" onclick="toggleReligiousDaysModal(false)" aria-label="Kapat" class="text-slate-400 p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 flex-shrink-0">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
+
+            <div id="religious-year-filters" class="flex items-center gap-1.5 overflow-x-auto py-3 border-b border-slate-100 dark:border-slate-800 flex-shrink-0 custom-scrollbar">
+                <!-- Rendered dynamically -->
+            </div>
             
-            <div id="religious-days-list" class="overflow-y-auto mt-4 space-y-3 custom-scrollbar flex-1">
+            <div id="religious-days-list" class="overflow-y-auto mt-3 space-y-2.5 custom-scrollbar flex-1 pr-1.5">
                 <!-- Rendered dynamically -->
             </div>
         </div>

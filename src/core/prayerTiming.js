@@ -17,15 +17,7 @@ export function getDayContext(prayerData, now = new Date()) {
         calendarIndex = 0;
     }
 
-    let prayerIndex = calendarIndex;
-    const calendarDay = prayerData[calendarIndex];
-    if (calendarDay && prayerData[calendarIndex + 1]) {
-        const dayStartMs = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-        const yatsiMs = timeToMs(calendarDay.Yatsi, dayStartMs);
-        if (nowMs >= yatsiMs) {
-            prayerIndex = calendarIndex + 1;
-        }
-    }
+    const prayerIndex = calendarIndex;
 
     return {
         now,
@@ -38,13 +30,14 @@ export function getDayContext(prayerData, now = new Date()) {
 export function computeNextPrayerState({ prayerData, context, prayers, currentLang, tomorrowText }) {
     const today = prayerData[context.prayerIndex] || prayerData[0];
     const tomorrow = prayerData[context.prayerIndex + 1];
-    const dayStartMs = parseMiladiDate(today.MiladiTarihKisa).getTime();
+    const prayerDateObj = parseMiladiDate(today.MiladiTarihKisa);
+    const dayStartMs = prayerDateObj.getTime();
 
     const isRamadan = today.HicriTarihUzun.includes('Ramazan') || today.HicriTarihUzun.includes('Ramadan');
     const imsakTimeMs = timeToMs(today.Imsak, dayStartMs);
     const aksamTimeMs = timeToMs(today.Aksam, dayStartMs);
 
-    const isFriday = context.now.getDay() === 5;
+    const isFriday = prayerDateObj.getDay() === 5;
     let nextTimeMs = null;
     let lastPrayerTimeMs = null;
     let nextName = '';

@@ -1,12 +1,9 @@
 export function createThemeController({ getEl, renderIcons }) {
     function updateThemeColor(isDark) {
-        let metaTheme = document.querySelector('meta[name="theme-color"]:not([media])');
-        if (!metaTheme) {
-            metaTheme = document.createElement('meta');
-            metaTheme.setAttribute('name', 'theme-color');
-            document.head.appendChild(metaTheme);
+        const metaTheme = getEl('meta-theme-color') || document.querySelector('meta[name="theme-color"]');
+        if (metaTheme) {
+            metaTheme.setAttribute('content', isDark ? '#121418' : '#eef3fb');
         }
-        metaTheme.setAttribute('content', isDark ? '#121418' : '#f7f9ff');
     }
 
     function updateThemeIcon(iconName) {

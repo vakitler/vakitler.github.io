@@ -1,3 +1,5 @@
+import { formatLocationName } from '../utils/text';
+
 export function applyLanguageTexts({
     currentLang,
     t,
@@ -42,6 +44,9 @@ export function applyLanguageTexts({
     buyCoffeeTitleEl.innerText = t('supportTitle');
     buyCoffeeDescEl.innerText = t('buyCoffee');
 
+    const dataSourceNote = getEl('data-source-note');
+    if (dataSourceNote) dataSourceNote.innerText = t('dataSourceNote');
+
     const iftarTitle = getEl('iftar-title');
     if (iftarTitle) iftarTitle.innerText = t('timeToIftar');
 
@@ -72,6 +77,27 @@ export function applyLanguageTexts({
     const thYatsi = getEl('th-yatsi');
     if (thYatsi) thYatsi.innerText = t('yatsi');
 
+    const ariaBindings = [
+        ['btn-lang', 'ariaToggleLang'],
+        ['btn-theme', 'ariaToggleTheme'],
+        ['btn-settings', 'ariaOpenSettings'],
+        ['btn-header-location', 'ariaChangeLocation'],
+        ['btn-close-settings', 'ariaClose'],
+        ['btn-close-monthly', 'ariaClose'],
+        ['btn-close-religious', 'ariaClose'],
+        ['btn-qibla-info', 'qiblaInfo']
+    ];
+    ariaBindings.forEach(([id, key]) => {
+        const el = getEl(id);
+        if (el) el.setAttribute('aria-label', t(key));
+    });
+
+    const qiblaInfoBtn = getEl('btn-qibla-info');
+    if (qiblaInfoBtn) qiblaInfoBtn.setAttribute('title', t('qiblaTooltip'));
+
+    const moonPhaseImg = getEl('moon-phase');
+    if (moonPhaseImg) moonPhaseImg.setAttribute('alt', t('moonAlt'));
+
     if (!selectedCountryData) {
         getEl('text-country').innerText = getEl('btn-country').disabled ? t('loading') : t('selectCountry');
     }
@@ -88,10 +114,5 @@ export function applyLanguageTexts({
 }
 
 export function updateLocationText({ name, currentLang, getEl }) {
-    let displayName = name;
-    if (currentLang === 'en') {
-        const trMap = { 'ı': 'i', 'ğ': 'g', 'ü': 'u', 'ş': 's', 'ö': 'o', 'ç': 'c', 'İ': 'I', 'Ğ': 'G', 'Ü': 'U', 'Ş': 'S', 'Ö': 'O', 'Ç': 'C' };
-        displayName = name.replace(/[ığüşöçİĞÜŞÖÇ]/g, (match) => trMap[match]);
-    }
-    getEl('loc-not-selected').innerText = displayName;
+    getEl('loc-not-selected').innerText = formatLocationName(name, currentLang);
 }

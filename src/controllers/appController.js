@@ -1,4 +1,5 @@
 import { formatDateKey } from '../utils/time';
+import { formatLocationName } from '../utils/text';
 import { API_BASE, createApiClient } from '../services/api';
 import { createDropdownManager } from '../ui/dropdowns';
 import { createSettingsModalController } from '../ui/settingsModal';
@@ -7,7 +8,7 @@ import { registerServiceWorker } from '../pwa/serviceWorker';
 import { createThemeController } from '../ui/themeController';
 import { applyLanguageTexts as applyLanguageTextsToUi, updateLocationText } from '../ui/texts';
 import { createToast } from '../ui/toast';
-import { createPrayerHighlighter, renderPrayerDay } from '../ui/prayerDisplay';
+import { createPrayerHighlighter, renderEmptyLocationState, renderLoadingShimmers, renderPrayerDay } from '../ui/prayerDisplay';
 import { i18n } from '../i18n/translations';
 import { dropdownTypes, hijriMonthMap, prayers } from '../constants/prayerMeta';
 import { createLocationController } from './locationController';
@@ -35,6 +36,7 @@ export function createAppController({ createIcons, usedIcons }) {
     let renderedPrayerDayIndex = -1;
     let renderedGregorianDayIndex = -1;
     let locationController = null;
+    let dropdownManager = null;
 
     const t = (key) => i18n[currentLang][key];
     const dropdownConfig = {
@@ -56,8 +58,27 @@ export function createAppController({ createIcons, usedIcons }) {
         return el;
     };
 
-    const settingsModalController = createSettingsModalController({ getEl });
-    const toggleSettings = settingsModalController.toggleSettings;
+    let modalsController = null;
+    let settingsModalController = null;
+
+    function closeAllModalsExcept(exceptModal) {
+        if (exceptModal !== 'settings') {
+            settingsModalController?.toggleSettings(false);
+        }
+        if (exceptModal !== 'monthly') {
+            modalsController?.toggleMonthlyModal(false);
+        }
+        if (exceptModal !== 'religious') {
+            modalsController?.toggleReligiousDaysModal(false);
+        }
+    }
+
+    settingsModalController = createSettingsModalController({
+        getEl,
+        onBeforeOpen: () => closeAllModalsExcept('settings'),
+        onAfterClose: () => dropdownManager?.closeAllDropdowns()
+    });
+    const toggleSettings = (show) => settingsModalController.toggleSettings(show);
     settingsModalController.bindKeydown();
 
     const themeController = createThemeController({ getEl, renderIcons });
@@ -70,21 +91,24 @@ export function createAppController({ createIcons, usedIcons }) {
     const prayerHighlighter = createPrayerHighlighter();
     const highlightCard = prayerHighlighter.highlightCard;
 
-    const dropdownManager = createDropdownManager({
+    dropdownManager = createDropdownManager({
         dropdownTypes,
         dropdownConfig,
         getEl,
         getNoResultsText: () => t('noResults'),
+        formatName: (name) => formatLocationName(name, currentLang),
         onSelect: (type, id, name) => {
             locationController.handleSelect(type, id, name);
-        }
+        },
+        onBeforeCountryOpen: () => locationController?.retryLoadCountriesIfNeeded()
     });
 
-    const modalsController = createModalsController({
+    modalsController = createModalsController({
         getEl,
         renderIcons,
         t,
-        currentLang: () => currentLang
+        currentLang: () => currentLang,
+        onBeforeOpen: (modalName) => closeAllModalsExcept(modalName)
     });
 
     locationController = createLocationController({
@@ -92,11 +116,13 @@ export function createAppController({ createIcons, usedIcons }) {
         fetchJson,
         formatDateKey,
         getEl,
+        getCurrentLang: () => currentLang,
         prepareSearchIndex: dropdownManager.prepareSearchIndex,
         showMessage,
         t,
         toggleSettings,
         updateLocationUI,
+        onPrayerDataLoading: () => renderLoadingShimmers({ getEl }),
         onPrayerDataReady: (data) => {
             prayerData = data;
             modalsController.setPrayerData(data);
@@ -204,7 +230,11 @@ export function createAppController({ createIcons, usedIcons }) {
             getEl('next-prayer-name').innerText = finalTitleText.toLocaleUpperCase(currentLang === 'tr' ? 'tr-TR' : 'en-US');
 
             const locale = currentLang === 'tr' ? 'tr-TR' : 'en-US';
-            getEl('next-prayer-time').innerText = new Date(nextPrayerState.nextTimeMs).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
+            getEl('next-prayer-time').innerText = new Date(nextPrayerState.nextTimeMs).toLocaleTimeString(locale, {
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: false
+            });
             motionCountdownController.startCountdown();
         }
     }
@@ -213,6 +243,7 @@ export function createAppController({ createIcons, usedIcons }) {
         currentLang = currentLang === 'tr' ? 'en' : 'tr';
         localStorage.setItem('appLang', currentLang);
         applyLanguageTexts();
+        locationController.refreshSelectedDropdownTexts();
 
         const city = locationController.getSavedLocation();
         if (city) {
@@ -222,7 +253,15 @@ export function createAppController({ createIcons, usedIcons }) {
         if (prayerData) {
             renderToday();
             setupNextPrayer();
+        } else if (!city) {
+            renderEmptyLocationState({ getEl, t, renderIcons });
         }
+
+        modalsController.refreshOpenModals();
+    }
+
+    function showQiblaInfo() {
+        showMessage(t('qiblaTooltip'));
     }
 
     function bindDomEvents() {
@@ -245,7 +284,7 @@ export function createAppController({ createIcons, usedIcons }) {
         if (settingsModal) {
             settingsModal.addEventListener('click', (e) => {
                 if (e.target === settingsModal) {
-                    toggleSettings();
+                    toggleSettings(false);
                 }
             });
         }
@@ -279,7 +318,8 @@ export function createAppController({ createIcons, usedIcons }) {
                 });
             }
         } else {
-            toggleSettings();
+            renderEmptyLocationState({ getEl, t, renderIcons });
+            toggleSettings(true);
         }
 
         runNonCriticalTask(() => {
@@ -314,6 +354,7 @@ export function createAppController({ createIcons, usedIcons }) {
         saveLocation,
         autoLocate,
         selectItem,
+        showQiblaInfo,
         toggleDropdown,
         toggleLang,
         toggleSettings,

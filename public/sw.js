@@ -1,6 +1,6 @@
-const STATIC_CACHE = 'vakitler-static-v3';
-const RUNTIME_CACHE = 'vakitler-runtime-v3';
-const API_CACHE = 'vakitler-api-v3';
+const STATIC_CACHE = 'vakitler-static-v4';
+const RUNTIME_CACHE = 'vakitler-runtime-v4';
+const API_CACHE = 'vakitler-api-v4';
 const API_ORIGIN = 'https://ezanvakti.emushaf.net';
 const API_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 

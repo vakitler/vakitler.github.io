@@ -26,6 +26,23 @@ body.modal-open {
     touch-action: pan-y;
 }
 
+#settings-dialog {
+    overflow: visible;
+}
+
+@media (max-height: 559px) {
+    #settings-dialog {
+        overflow-y: auto;
+    }
+}
+
+#settings-dialog:focus,
+#monthly-dialog:focus,
+#religious-dialog:focus {
+    outline: none;
+    box-shadow: none;
+}
+
 .dropdown-list {
     max-height: min(44dvh, 18rem);
 }
@@ -47,7 +64,7 @@ body {
     font-family: 'Inter', 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
     background-color: var(--m3-surface-elevated);
     color: #1a1c1e;
-    transition: background-color 0.8s ease, color 0.8s ease;
+    transition: background-color 0.2s ease, color 0.2s ease;
     letter-spacing: 0.015em;
     position: relative;
 }
@@ -80,7 +97,7 @@ html.dark body::before {
     border: 1px solid rgba(148, 163, 184, 0.24);
     backdrop-filter: saturate(1.15) blur(6px);
     box-shadow: 0 14px 36px rgba(15, 23, 42, 0.08);
-    transition: transform 0.45s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.45s ease, background-color 0.7s ease, border-color 0.45s ease;
+    transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.25s ease, background-color 0.2s ease, border-color 0.2s ease;
 }
 
 html.dark .m3-card {
@@ -95,7 +112,7 @@ html.dark .m3-card {
 }
 
 html.dark .app-header {
-    background-color: rgb(18 20 24 / 0.7);
+    background-color: rgb(18 20 24 / 0.78);
 }
 
 .app-logo-badge {
@@ -165,21 +182,13 @@ html.dark .hero-card {
     font-size: 11px;
 }
 
-.support-overlay {
-    background-image: linear-gradient(to right, rgb(255 221 0 / 0.2), transparent);
-}
-
-html.dark .support-overlay {
-    background-image: linear-gradient(to right, rgb(255 221 0 / 0.1), transparent);
-}
-
 .support-icon-wrap {
     background-color: rgb(255 221 0 / 0.2);
-    color: #d4b800;
+    color: #b48900;
 }
 
 html.dark .support-icon-wrap {
-    background-color: rgb(255 221 0 / 0.1);
+    background-color: rgb(255 221 0 / 0.12);
     color: #ffdd00;
 }
 
@@ -188,7 +197,7 @@ html.dark .support-icon-wrap {
 }
 
 .group:hover .support-link-icon {
-    color: #d4b800;
+    color: #b48900;
 }
 
 html.dark .group:hover .support-link-icon {
@@ -224,12 +233,12 @@ html.dark .settings-dialog-panel {
     padding: 0.5rem;
     border-radius: 9999px;
     color: rgb(71 85 105);
-    transition: all 0.3s;
+    transition: all 0.2s;
 }
 
 @media (min-width: 640px) {
     .icon-action-btn {
-        padding: 0.875rem;
+        padding: 0.75rem;
     }
 }
 
@@ -352,15 +361,43 @@ html.dark .dropdown-search-input {
     box-shadow: 0 8px 20px -6px rgba(0, 97, 164, 0.2);
 }
 
+.active-prayer .prayer-label {
+    color: #00497d;
+    font-weight: 600;
+}
+
+.active-prayer .prayer-icon-box {
+    background-color: rgba(255, 255, 255, 0.65);
+    color: #0061a4;
+}
+
 html.dark .active-prayer {
     background-color: #003a5e !important;
     border-color: #a8c7fa !important;
     box-shadow: 0 8px 20px -6px rgba(168, 199, 250, 0.15);
 }
 
-::-webkit-scrollbar { width: 6px; }
+html.dark .active-prayer .prayer-label {
+    color: #bfdbfe;
+}
+
+html.dark .active-prayer .prayer-icon-box {
+    background-color: rgba(168, 199, 250, 0.16);
+    color: #d3e3fd;
+}
+
+.monthly-today-row {
+    box-shadow: inset 3px 0 0 0 #2563eb;
+}
+
+html.dark .monthly-today-row {
+    box-shadow: inset 3px 0 0 0 #60a5fa;
+}
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #c4c7c5; border-radius: 10px; }
+::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.35); border-radius: 9999px; }
+html.dark ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.28); }
 
 .time-display {
     font-variant-numeric: tabular-nums;

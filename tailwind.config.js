@@ -4,10 +4,6 @@ export default {
   darkMode: 'class',
   theme: {
     extend: {
-      colors: {
-        darkSurface: '#121418',
-        darkCard: '#1c1f24',
-      },
       animation: {
         shimmer: 'shimmer 2s linear infinite',
       },

@@ -1,15 +1,39 @@
+function escapeAttr(str) {
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+}
+
 export function createDropdownManager({
     dropdownTypes,
     dropdownConfig,
     getEl,
     getNoResultsText,
-    onSelect
+    formatName,
+    onSelect,
+    onBeforeCountryOpen
 }) {
     const searchDebounceTimers = {
         country: null,
         region: null,
         city: null
     };
+    const delegatedLists = new Set();
+
+    function bindListDelegation(type) {
+        if (delegatedLists.has(type)) return;
+        const list = getEl(`list-${type}`);
+        if (!list) return;
+
+        list.addEventListener('click', (e) => {
+            const btn = e.target.closest('button[data-id]');
+            if (!btn) return;
+            selectItem(type, btn.dataset.id, btn.dataset.name);
+        });
+        delegatedLists.add(type);
+    }
 
     function applyDropdownLayout(type) {
         const btn = getEl(`btn-${type}`);
@@ -22,32 +46,19 @@ export function createDropdownManager({
         const safeGap = 12;
         const isMobile = window.matchMedia('(max-width: 639px)').matches;
 
-        if (isMobile) {
-            const dropdownFixedPartMobile = 72;
-            const minListHeightMobile = 120;
-            const maxListHeightMobile = 280;
-            const availableBelowMobile = Math.max(
-                minListHeightMobile,
-                Math.floor(viewportHeight - rect.bottom - safeGap - dropdownFixedPartMobile)
-            );
+        const dropdownFixedPart = isMobile ? 68 : 88;
+        const minListHeight = isMobile ? 110 : 140;
+        const preferredMinBelow = isMobile ? 170 : 220;
+        const maxListHeight = isMobile ? 240 : 420;
 
-            dropdown.classList.remove('dropdown-open-up');
-            list.style.maxHeight = `${Math.min(availableBelowMobile, maxListHeightMobile)}px`;
-            return;
-        }
-
-        const dropdownFixedPart = 88;
-        const minListHeight = 140;
-        const preferredMinBelow = 220;
-        const maxListHeight = 420;
-
-        const availableBelow = Math.max(minListHeight, Math.floor(viewportHeight - rect.bottom - safeGap - dropdownFixedPart));
-        const availableAbove = Math.max(minListHeight, Math.floor(rect.top - safeGap - dropdownFixedPart));
+        const availableBelow = Math.floor(viewportHeight - rect.bottom - safeGap - dropdownFixedPart);
+        const availableAbove = Math.floor(rect.top - safeGap - dropdownFixedPart);
 
         const openUp = availableAbove > availableBelow && availableBelow < preferredMinBelow;
         dropdown.classList.toggle('dropdown-open-up', openUp);
 
-        const computedListHeight = Math.min(openUp ? availableAbove : availableBelow, maxListHeight);
+        const rawAvailable = openUp ? availableAbove : availableBelow;
+        const computedListHeight = Math.min(Math.max(minListHeight, rawAvailable), maxListHeight);
         list.style.maxHeight = `${computedListHeight}px`;
     }
 
@@ -55,10 +66,12 @@ export function createDropdownManager({
         const dropdown = getEl(`dropdown-${type}`);
         const icon = getEl(`icon-${type}`);
         const list = getEl(`list-${type}`);
+        const field = getEl(`field-${type}`);
         if (!dropdown) return;
 
         dropdown.classList.add('hidden');
         dropdown.classList.remove('dropdown-open-up');
+        if (field) field.classList.remove('z-40');
         if (icon) icon.classList.remove('rotate-180');
         if (list) list.style.maxHeight = '';
     }
@@ -75,23 +88,29 @@ export function createDropdownManager({
         const list = getEl(`list-${type}`);
         if (!list) return;
 
+        bindListDelegation(type);
+
         const lowerQuery = filterQuery.toLocaleLowerCase('tr-TR');
         const filtered = data.filter((item) =>
             (item.__searchName || item[nameKey].toLocaleLowerCase('tr-TR')).includes(lowerQuery)
         );
 
         if (filtered.length === 0) {
-            list.innerHTML = `<li class="px-4 py-4 text-sm text-slate-500 dark:text-slate-400 text-center font-medium">${getNoResultsText()}</li>`;
+            list.innerHTML = `<li class="px-4 py-4 text-sm text-slate-500 dark:text-slate-400 text-center font-medium">${escapeAttr(getNoResultsText())}</li>`;
             return;
         }
 
-        list.innerHTML = filtered.map((item) => `
+        list.innerHTML = filtered.map((item) => {
+            const rawName = item[nameKey];
+            const displayName = formatName ? formatName(rawName) : rawName;
+            return `
                 <li>
-                    <button type="button" onclick="selectItem('${type}', '${item[idKey]}', '${item[nameKey].replace(/'/g, "\\'")}')" class="w-full text-left px-4 py-3 rounded-2xl text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors truncate">
-                        ${item[nameKey]}
+                    <button type="button" data-id="${escapeAttr(item[idKey])}" data-name="${escapeAttr(rawName)}" class="w-full text-left px-4 py-2.5 sm:py-3 rounded-2xl text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors truncate">
+                        ${escapeAttr(displayName)}
                     </button>
                 </li>
-            `).join('');
+            `;
+        }).join('');
     }
 
     function renderListByType(type, query = '') {
@@ -117,6 +136,11 @@ export function createDropdownManager({
     }
 
     function toggleDropdown(type) {
+        if (type === 'country' && onBeforeCountryOpen?.()) {
+            closeAllDropdowns();
+            return;
+        }
+
         closeAllDropdowns(type);
 
         const btn = getEl(`btn-${type}`);
@@ -130,6 +154,8 @@ export function createDropdownManager({
         icon.classList.toggle('rotate-180');
 
         if (!dropdown.classList.contains('hidden')) {
+            const field = getEl(`field-${type}`);
+            if (field) field.classList.add('z-40');
             search.value = '';
             renderListByType(type);
             applyDropdownLayout(type);
@@ -145,7 +171,7 @@ export function createDropdownManager({
             searchDebounceTimers[type] = null;
         }
 
-        getEl(`text-${type}`).innerText = name;
+        getEl(`text-${type}`).innerText = formatName ? formatName(name) : name;
         closeDropdown(type);
         onSelect(type, id, name);
     }

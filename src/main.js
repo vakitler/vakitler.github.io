@@ -8,6 +8,7 @@ import {
     Coffee,
     Compass,
     ExternalLink,
+    Info,
     MapPin,
     Moon,
     Search,
@@ -31,6 +32,7 @@ const usedIcons = {
     Coffee,
     Compass,
     ExternalLink,
+    Info,
     MapPin,
     Moon,
     Search,
@@ -56,3 +58,4 @@ window.saveLocation = appController.saveLocation;
 window.autoLocate = appController.autoLocate;
 window.toggleMonthlyModal = appController.toggleMonthlyModal;
 window.toggleReligiousDaysModal = appController.toggleReligiousDaysModal;
+window.showQiblaInfo = appController.showQiblaInfo;

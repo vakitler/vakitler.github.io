@@ -1,15 +1,18 @@
 import { DISTRICT_COORDS } from '../constants/districtCoords';
+import { formatLocationName } from '../utils/text';
 
 export function createLocationController({
     apiBase,
     fetchJson,
     formatDateKey,
     getEl,
+    getCurrentLang,
     prepareSearchIndex,
     showMessage,
     t,
     toggleSettings,
     updateLocationUI,
+    onPrayerDataLoading,
     onPrayerDataReady
 }) {
     let countriesData = [];
@@ -19,6 +22,11 @@ export function createLocationController({
     let selectedCountryData = null;
     let selectedRegionData = null;
     let selectedCityData = null;
+    let countriesLoadFailed = false;
+
+    function getDisplayName(name) {
+        return formatLocationName(name, getCurrentLang ? getCurrentLang() : 'tr');
+    }
 
     function getSavedLocation() {
         const savedLocation = localStorage.getItem('selectedCity');
@@ -63,6 +71,28 @@ export function createLocationController({
             .trim();
     }
 
+    function sortCountries(list) {
+        if (!Array.isArray(list)) return [];
+        const priority = (name) => {
+            const norm = normalizeName(name);
+            if (norm === 'turkiye') return 0;
+            if (norm === 'kuzey kibris') return 1;
+            return 2;
+        };
+
+        return [...list].sort((a, b) => {
+            const pa = priority(a.UlkeAdi);
+            const pb = priority(b.UlkeAdi);
+            if (pa !== pb) return pa - pb;
+            return (a.UlkeAdi || '').localeCompare(b.UlkeAdi || '', 'tr-TR');
+        });
+    }
+
+    function sortByKey(list, key) {
+        if (!Array.isArray(list)) return [];
+        return [...list].sort((a, b) => (a[key] || '').localeCompare(b[key] || '', 'tr-TR'));
+    }
+
     function getCountriesData() {
         return countriesData;
     }
@@ -82,41 +112,74 @@ export function createLocationController({
         selectedRegionData = city.region;
         selectedCityData = city.city;
 
-        getEl('text-country').innerText = city.country.name;
-        getEl('text-region').innerText = city.region.name;
-        getEl('text-city').innerText = city.city.displayName || city.city.name;
+        getEl('text-country').innerText = getDisplayName(city.country.name);
+        getEl('text-region').innerText = getDisplayName(city.region.name);
+        getEl('text-city').innerText = getDisplayName(city.city.displayName || city.city.name);
 
         getEl('btn-region').disabled = false;
         getEl('btn-city').disabled = false;
+    }
+
+    function refreshSelectedDropdownTexts() {
+        if (selectedCountryData) {
+            getEl('text-country').innerText = getDisplayName(selectedCountryData.name);
+        } else if (countriesLoadFailed) {
+            getEl('text-country').innerText = t('retryLoad');
+        }
+        if (selectedRegionData) {
+            getEl('text-region').innerText = getDisplayName(selectedRegionData.name);
+        }
+        if (selectedCityData) {
+            getEl('text-city').innerText = getDisplayName(selectedCityData.displayName || selectedCityData.name);
+        }
     }
 
     function prefetchSavedHierarchy(city) {
         if (!city?.country?.id || !city?.region?.id) return;
 
         fetchJson(`${apiBase}/sehirler/${city.country.id}`).then((data) => {
-            regionsData = data;
+            regionsData = sortByKey(data, 'SehirAdi');
             prepareSearchIndex(regionsData, 'SehirAdi');
         }).catch(() => {});
 
         fetchJson(`${apiBase}/ilceler/${city.region.id}`).then((data) => {
-            citiesData = data;
+            citiesData = sortByKey(data, 'IlceAdi');
             prepareSearchIndex(citiesData, 'IlceAdi');
         }).catch(() => {});
     }
 
     async function loadCountries() {
+        countriesLoadFailed = false;
+        const btnCountry = getEl('btn-country');
+        if (btnCountry) btnCountry.disabled = true;
+        if (!selectedCountryData) {
+            getEl('text-country').innerText = t('loading');
+        }
+
         try {
-            countriesData = await fetchJson(`${apiBase}/ulkeler`);
+            const rawCountries = await fetchJson(`${apiBase}/ulkeler`);
+            countriesData = sortCountries(rawCountries);
             prepareSearchIndex(countriesData, 'UlkeAdi');
 
-            getEl('btn-country').disabled = false;
+            if (btnCountry) btnCountry.disabled = false;
             if (!selectedCountryData) {
                 getEl('text-country').innerText = t('selectCountry');
             }
         } catch (err) {
+            countriesLoadFailed = true;
+            if (btnCountry) btnCountry.disabled = false;
+            if (!selectedCountryData) {
+                getEl('text-country').innerText = t('retryLoad');
+            }
             showMessage(t('errLoadCountries'));
             console.error(err);
         }
+    }
+
+    function retryLoadCountriesIfNeeded() {
+        if (!countriesLoadFailed) return false;
+        loadCountries();
+        return true;
     }
 
     async function loadRegions(countryId) {
@@ -132,12 +195,14 @@ export function createLocationController({
         getEl('text-city').innerText = t('selectCityFirst');
 
         try {
-            regionsData = await fetchJson(`${apiBase}/sehirler/${countryId}`);
+            const rawRegions = await fetchJson(`${apiBase}/sehirler/${countryId}`);
+            regionsData = sortByKey(rawRegions, 'SehirAdi');
             prepareSearchIndex(regionsData, 'SehirAdi');
 
             btnRegion.disabled = false;
             getEl('text-region').innerText = t('selectCity');
         } catch (err) {
+            getEl('text-region').innerText = t('errLoadRegions');
             showMessage(t('errLoadRegions'));
             console.error(err);
         }
@@ -151,19 +216,21 @@ export function createLocationController({
         getEl('text-city').innerText = t('loading');
 
         try {
-            citiesData = await fetchJson(`${apiBase}/ilceler/${regionId}`);
+            const rawCities = await fetchJson(`${apiBase}/ilceler/${regionId}`);
+            citiesData = sortByKey(rawCities, 'IlceAdi');
             prepareSearchIndex(citiesData, 'IlceAdi');
 
             btnCity.disabled = false;
             getEl('text-city').innerText = t('selectDistrict');
         } catch (err) {
+            getEl('text-city').innerText = t('errLoadCities');
             showMessage(t('errLoadCities'));
             console.error(err);
         }
     }
 
     function calculateDistanceKm(lat1, lon1, lat2, lon2) {
-        const R = 6371; // Earth radius in km
+        const R = 6371;
         const dLat = (lat2 - lat1) * Math.PI / 180;
         const dLon = (lon2 - lon1) * Math.PI / 180;
         const a =
@@ -186,7 +253,6 @@ export function createLocationController({
     }
 
     async function getReverseGeocode(lat, lon) {
-        // Try BigDataCloud API first (fast, reliable CORS-enabled client API)
         try {
             const bdcUrl = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=tr`;
             const bdcRes = await fetchJson(bdcUrl, false);
@@ -211,7 +277,6 @@ export function createLocationController({
             console.warn('BigDataCloud reverse geocode failed, trying Nominatim fallback', err);
         }
 
-        // Fallback to Nominatim API
         try {
             const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&accept-language=tr`;
             const res = await fetchJson(url, false);
@@ -288,7 +353,6 @@ export function createLocationController({
                     const countryCode = (address['country_code'] || '').toLowerCase();
                     const countryName = address.country || countryCode || '';
 
-                    // Ensure countries are loaded
                     if (!countriesData || countriesData.length === 0) {
                         await loadCountries();
                     }
@@ -299,7 +363,6 @@ export function createLocationController({
                         return normUlke.includes(normCountry) || normCountry.includes(normUlke);
                     });
 
-                    // Fallback for Turkey / TR
                     if (!foundCountry && (countryCode === 'tr' || normCountry.includes('turk'))) {
                         foundCountry = countriesData.find((c) => normalizeName(c.UlkeAdi).includes('turk')) || countriesData[0];
                     }
@@ -319,7 +382,6 @@ export function createLocationController({
                         `${geo.display_name || ''} ${Object.values(address).flat().join(' ')}`
                     );
 
-                    // Load regions for found country
                     await loadRegions(foundCountry.UlkeID);
 
                     const IGNORED_GEO_TERMS = ['marmara', 'ege', 'akdeniz', 'karadeniz', 'anadolu', 'region', 'bolgesi'];
@@ -341,7 +403,6 @@ export function createLocationController({
 
                     let foundRegion = null;
 
-                    // Pass 1: Exact match against 81 provinces
                     for (const rCand of regionCandidates) {
                         const normRCand = normalizeName(rCand);
                         if (!normRCand) continue;
@@ -349,7 +410,6 @@ export function createLocationController({
                         if (foundRegion) break;
                     }
 
-                    // Pass 2: Partial match against filtered candidates
                     if (!foundRegion) {
                         for (const rCand of regionCandidates) {
                             const normRCand = normalizeName(rCand);
@@ -362,7 +422,6 @@ export function createLocationController({
                         }
                     }
 
-                    // Pass 3: Check fullGeoText against regionsData
                     if (!foundRegion) {
                         foundRegion = regionsData.find((r) => {
                             const normSehir = normalizeName(r.SehirAdi);
@@ -381,7 +440,6 @@ export function createLocationController({
                         return;
                     }
 
-                    // Load cities/districts for found region
                     await loadCities(foundRegion.SehirID);
 
                     const normRegionName = normalizeName(foundRegion.SehirAdi);
@@ -402,17 +460,13 @@ export function createLocationController({
 
                     let foundCity = null;
 
-                    // Pass 1: Exact match of specific district candidates against citiesData (excluding generic region name)
                     for (const cand of rawDistrictCandidates) {
                         const normCand = normalizeName(cand);
                         if (!normCand || normCand === normRegionName) continue;
                         foundCity = citiesData.find((c) => normalizeName(c.IlceAdi) === normCand);
-                        if (foundCity) {
-                            break;
-                        }
+                        if (foundCity) break;
                     }
 
-                    // Pass 2: Partial match of district candidates (excluding generic region name to prioritize specific sub-districts)
                     if (!foundCity) {
                         for (const cand of rawDistrictCandidates) {
                             const normCand = normalizeName(cand);
@@ -421,13 +475,10 @@ export function createLocationController({
                                 const normIlce = normalizeName(c.IlceAdi);
                                 return normIlce !== normRegionName && (normIlce.includes(normCand) || normCand.includes(normIlce));
                             });
-                            if (foundCity) {
-                                break;
-                            }
+                            if (foundCity) break;
                         }
                     }
 
-                    // Pass 3: Check fullGeoText against citiesData (excluding generic region name)
                     if (!foundCity) {
                         foundCity = citiesData.find((c) => {
                             const normIlce = normalizeName(c.IlceAdi);
@@ -435,7 +486,6 @@ export function createLocationController({
                         });
                     }
 
-                    // Pass 4: Geographically Nearest District (calculates distance in km to all listed districts)
                     if (!foundCity && citiesData.length > 1) {
                         foundCity = await findNearestDistrictByCoords(
                             lat,
@@ -446,13 +496,11 @@ export function createLocationController({
                         );
                     }
 
-                    // Pass 5: Fallback to Central district (matching region name or "MERKEZ")
                     if (!foundCity) {
                         foundCity = citiesData.find((c) => normalizeName(c.IlceAdi) === normRegionName) ||
                                     citiesData.find((c) => normalizeName(c.IlceAdi).includes('merkez'));
                     }
 
-                    // Pass 6: Fallback to first item in citiesData
                     if (!foundCity && citiesData.length > 0) {
                         foundCity = citiesData[0];
                     }
@@ -464,16 +512,14 @@ export function createLocationController({
                         return;
                     }
 
-                    // Set selected data
                     selectedCountryData = { id: foundCountry.UlkeID, name: foundCountry.UlkeAdi };
                     selectedRegionData = { id: foundRegion.SehirID, name: foundRegion.SehirAdi };
                     selectedCityData = { id: foundCity.IlceID, name: foundCity.IlceAdi };
 
-                    getEl('text-country').innerText = selectedCountryData.name;
-                    getEl('text-region').innerText = selectedRegionData.name;
-                    getEl('text-city').innerText = selectedCityData.name;
+                    getEl('text-country').innerText = getDisplayName(selectedCountryData.name);
+                    getEl('text-region').innerText = getDisplayName(selectedRegionData.name);
+                    getEl('text-city').innerText = getDisplayName(selectedCityData.name);
 
-                    // Save and fetch prayer times
                     await saveLocation();
                     resetAutoLocateBtn();
                     resolve(true);
@@ -485,7 +531,12 @@ export function createLocationController({
                 }
             }, (err) => {
                 console.error('Geolocation error', err);
-                showMessage(t('errGeoFailed'));
+                let msgKey = 'errGeoFailed';
+                if (err?.code === 1) msgKey = 'errGeoDenied';
+                else if (err?.code === 2) msgKey = 'errGeoUnavailablePos';
+                else if (err?.code === 3) msgKey = 'errGeoTimeout';
+
+                showMessage(t(msgKey));
                 resetAutoLocateBtn();
                 resolve(false);
             }, { enableHighAccuracy: false, timeout: 10000 });
@@ -530,7 +581,8 @@ export function createLocationController({
 
         localStorage.setItem('selectedCity', JSON.stringify(cityData));
         updateLocationUI(cityData.cityName);
-        toggleSettings();
+        toggleSettings(false);
+        onPrayerDataLoading?.();
         await fetchPrayerTimes(cityData.id);
     }
 
@@ -581,6 +633,8 @@ export function createLocationController({
         handleSelect,
         loadCountries,
         prefetchSavedHierarchy,
+        refreshSelectedDropdownTexts,
+        retryLoadCountriesIfNeeded,
         saveLocation,
         autoDetectLocation,
         setSelectedFromSaved
